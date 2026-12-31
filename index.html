@@ -56326,8 +56326,8 @@ function onDeviceOrientation(ev) {
   manPitch = clamp(gyroBase.pitch + (b - gyroBase.b), -1.5, 1.5);
   needRender = true;
 }
-addEventListener('deviceorientationabsolute', onDeviceOrientation);
-addEventListener('deviceorientation', onDeviceOrientation);
+window.addEventListener('deviceorientationabsolute', onDeviceOrientation);
+window.addEventListener('deviceorientation', onDeviceOrientation);
 async function toggleGyro() {
   const lbl = t => { try { setGyroLabel(t); } catch (e) {} };
   if (gyroOn || gyroPending || gyroToggleBusy) {
