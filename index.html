@@ -123,6 +123,15 @@ input[type=range]{accent-color:var(--accent)}
 .chk{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);cursor:pointer}
 .chk input{accent-color:var(--accent);width:16px;height:16px}
 .note{margin:0;color:var(--muted);font-size:.82rem;line-height:1.55}
+/* mode sederhana: kelompok lanjutan hanya tampil bila panel Pengaturan dibuka */
+body.simple-ui .opt-group{display:none !important}
+body.simple-ui.show-adv .opt-group{display:grid !important}
+.adv-row{display:contents}
+body.simple-ui:not(.show-adv) .adv-row{display:none !important}
+body.simple-ui.opt-hide-lower .lower, body.simple-ui.opt-hide-lower footer{display:none !important}
+body:not(.simple-ui).opt-hide-lower .lower, body:not(.simple-ui).opt-hide-lower footer{display:grid}
+.adv-wrap{display:block}
+#advToggle{width:100%;text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--line);min-width:0;padding:10px 14px}
 kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;
   padding:0 5px;font-family:inherit;font-size:.78em}
 /* ---------- bawah: bab + minimap ---------- */
@@ -148,7 +157,7 @@ details li b{color:var(--fg)}
 footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin:0}
 </style>
 </head>
-<body>
+<body class="simple-ui">
 <main class="wrap">
   <header>
     <p class="eyebrow">Hikayat Gempa 360 · Prototipe 03 — Upgrade dari Prototipe 02</p>
@@ -201,6 +210,7 @@ footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin:0}
       </div>
       <span class="time" id="time">0.5 / 40.0 s</span>
     </div>
+    <div class="adv-row">
     <div class="bar">
       <label class="chk">Kecepatan
         <select id="speed" aria-label="Kecepatan putar">
@@ -226,7 +236,10 @@ footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin:0}
       <button id="gyro" type="button" class="ghost" aria-pressed="false" title="Putar HP untuk menoleh (perlu izin sensor di sebagian browser)">Gyro: mati</button>
       <button id="full" type="button" class="ghost" title="Layar penuh (F)">Layar penuh</button>
     </div>
+    </div>
   </div>
+  <div class="panel opt-group" style="display:grid;gap:8px" aria-label="Pengaturan suara">
+    <h2 style="margin:0">🔊 Suara</h2>
   <div class="bar" role="group" aria-label="Suara">
     <label class="chk"><input type="checkbox" id="soundOn" checked> Suara nyala</label>
     <label class="chk">Musik <input type="range" id="volMusic" min="0" max="100" value="32" style="width:88px" aria-label="Volume musik latar"></label>
@@ -234,7 +247,8 @@ footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin:0}
     <label class="chk">Efek <input type="range" id="volSfx" min="0" max="100" value="85" style="width:88px" aria-label="Volume efek suara"></label>
     <span class="note">Dub wanita (F1) · musik, dub, dan efek mengikuti posisi waktu animasi</span>
   </div>
-  <div class="panel" aria-label="Render video" style="display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap">
+  </div>
+  <div class="panel opt-group" aria-label="Render video" style="align-items:center;gap:10px 14px;flex-wrap:wrap">
     <div style="min-width:210px;flex:1">
       <h2 style="margin:0 0 3px">🎬 Render Video</h2>
       <p class="note" style="margin:0">Rekam animasi + suara menjadi WebM 40 detik. Pilih kualitas kecil untuk WhatsApp, atau tinggi untuk arsip.</p>
@@ -252,7 +266,7 @@ footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin:0}
     <span class="note" id="renderEstimate">perkiraan ±10 MB untuk 40 dtk</span>
     <span class="note" id="renderFileNote" style="color:#b45309;font-weight:600"></span>
   </div>
-  <div class="panel" aria-label="Interaktif" style="display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap">
+  <div class="panel opt-group" aria-label="Interaktif" style="align-items:center;gap:10px 14px;flex-wrap:wrap">
     <div style="min-width:210px;flex:1">
       <h2 style="margin:0 0 3px">🧩 Interaktif</h2>
       <p class="note" style="margin:0">Mode “Semua popup muncul otomatis” (bawaan) membuat info adegan 1, 2, 6, 7 dan soal adegan 3, 4, 5 muncul persis di depan mata — ke mana pun pengguna menoleh — tanpa diklik, dengan animasi berhenti sampai popup ditutup. Penanda hotspot di scene sudah dihapus sesuai arahan.</p>
@@ -268,7 +282,10 @@ footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin:0}
     <span class="time" id="quizScore" role="status">Skor latihan: 0/3 soal tuntas</span>
     <button id="quizReset" type="button" class="ghost">Ulangi soal</button>
   </div>
-  <p class="note">Kontrol: <kbd>Spasi</kbd> putar/jeda · <kbd>←</kbd><kbd>→</kbd> geser waktu ·
+  <div class="opt-group adv-wrap">
+    <button id="advToggle" type="button" aria-controls="afterNote" aria-expanded="false">⚙️ Pengaturan (render, mode pandang, kecepatan, suara, soal)</button>
+  </div>
+  <p class="note" id="afterNote">Kontrol: <kbd>Spasi</kbd> putar/jeda · <kbd>←</kbd><kbd>→</kbd> geser waktu ·
      <kbd>1</kbd>–<kbd>7</kbd> loncat adegan · <kbd>A</kbd><kbd>D</kbd><kbd>↑</kbd><kbd>↓</kbd> menoleh ·
      <kbd>F</kbd> layar penuh · <kbd>M</kbd> ganti mode. Mode Equirectangular menampilkan seluruh bola 360° dalam satu bingkai 2:1 (format video 360°).</p>
 
@@ -56407,6 +56424,7 @@ addEventListener('keydown', ev => {
   else if (ev.key === 'a' || ev.key === 'A') { grabLookFromAuto(); manYaw += .18; needRender = true; }
   else if (ev.key === 'd' || ev.key === 'D') { grabLookFromAuto(); manYaw -= .18; needRender = true; }
   else if (ev.key === 'f' || ev.key === 'F') toggleFullscreen();
+  else if (ev.key === 'F2') { const b = $('advToggle'); if (b) b.click(); }
   else if (ev.key === 'm' || ev.key === 'M') setMode(!eqMode);
   else if (ev.key >= '1' && ev.key <= '7') { curT = T[+ev.key - 1] + .01; needRender = true; }
   if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || (ev.key >= '1' && ev.key <= '7')) syncAudioToTimeline(playing);
@@ -56631,6 +56649,17 @@ HOTSPOTS.forEach(def => {
 $('quizClose').addEventListener('click', closePanel);
 $('quizPrimary').addEventListener('click', closePanel);
 $('quizMode').addEventListener('change', updateHotspots);
+document.body.classList.add('opt-hide-lower');
+const advToggle = $('advToggle');
+if (advToggle) {
+  advToggle.addEventListener('click', () => {
+    const open = document.body.classList.toggle('show-adv');
+    document.body.classList.toggle('opt-hide-lower', !open);
+    advToggle.setAttribute('aria-expanded', String(open));
+    advToggle.textContent = open ? '⚙️ Pengaturan (klik untuk sembunyikan)' : '⚙️ Pengaturan (render, mode pandang, kecepatan, suara, soal)';
+    try { resize(); } catch (e) {}
+  });
+}
 $('quizReset').addEventListener('click', () => {
   panelOpen = false;
   wasPlayingBeforePanel = false;
