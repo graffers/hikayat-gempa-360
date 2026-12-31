@@ -69,7 +69,7 @@ canvas#cv.drag:active{cursor:grabbing}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation-duration:3s}}
 /* ---------- hotspot & panel soal interaktif ---------- */
-.hotspots{position:absolute;inset:0;pointer-events:none;z-index:4}
+.hotspots{position:absolute;inset:0;pointer-events:none !important;z-index:4}
 .hotspot{position:absolute;left:0;top:0;width:36px;height:36px;min-width:0;border-radius:50%;
   border:2px solid #fff;background:rgba(154,52,18,.92);color:#fff;font-weight:800;font-size:17px;
   box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;pointer-events:auto;padding:0;
@@ -79,7 +79,8 @@ canvas#cv.drag:active{cursor:grabbing}
 .hotspot.skipped{opacity:.55}
 @keyframes hotpulse{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,.45)}50%{box-shadow:0 4px 24px rgba(255,255,255,.8)}}
 @media (prefers-reduced-motion:reduce){.hotspot{animation:none}}
-.quizpanel{position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,5,15,.45);z-index:6;padding:12px}
+.quizpanel{position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,5,15,.45);z-index:6;padding:12px;pointer-events:none}
+.quizpanel:not([hidden]){pointer-events:auto}
 .quizpanel[hidden]{display:none}
 .quizcard{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:14px;
   box-shadow:var(--shadow);max-width:520px;width:100%;max-height:100%;overflow:auto;padding:18px 20px}
@@ -56284,9 +56285,12 @@ cv.addEventListener('wheel', ev => {
 }, { passive: false });
 
 /* ---------- gyro (HP): izin eksplisit + kalibrasi dari arah pandang saat diklik ---------- */
-let gyroOn = false, gyroBase = null, gyroPending = null;
+let gyroOn = false, gyroBase = null, gyroPending = null, gyroSeen = false;
 const gyroBtn = $('gyro');
 function setGyroLabel(t) { gyroBtn.textContent = t; }
+gyroBtn.addEventListener('click', () => {
+  try { setGyroLabel('Gyro: diklik…'); } catch (e) {}
+}, true);
 function screenAngleDeg() {
   const o = (screen.orientation && typeof screen.orientation.angle === 'number')
     ? screen.orientation.angle
@@ -56295,6 +56299,7 @@ function screenAngleDeg() {
 }
 function onDeviceOrientation(ev) {
   if (ev.alpha === null || ev.alpha === undefined) return;
+  gyroSeen = true;
   const a = THREE.MathUtils.degToRad(ev.alpha);
   const b = THREE.MathUtils.degToRad(ev.beta || 0);
   if (!gyroPending) gyroPending = { a, b };
@@ -56346,7 +56351,7 @@ async function toggleGyro() {
   }
   grabLookFromAuto();
   gyroOn = true; gyroBase = null;
-  setGyroLabel(perm === 'granted' ? 'Gyro: nyala' : 'Gyro: menunggu sensor…');
+  setGyroLabel(gyroSeen ? 'Gyro: nyala' : 'Gyro: menunggu sensor…');
   gyroBtn.setAttribute('aria-pressed', 'true');
   gyroBtn.title = 'Gyro aktif — gerakan HP menggerakkan pandangan. Klik lagi untuk mematikan.';
   needRender = true;
