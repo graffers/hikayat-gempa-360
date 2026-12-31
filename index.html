@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hikayat Gempa 360 · Prototipe 03 — Versi Upgrade</title>
+<title>Hikayat Gempa: Krueng Raya 1964 — Pengalaman 360°</title>
 <style>
 :root{
   --bg:#f1efe9; --fg:#1c1b22; --muted:#655f6e; --line:#d8d3c7; --card:#fffdf7;
@@ -34,6 +34,33 @@ h1{font-size:clamp(1.35rem,3vw,1.9rem);font-weight:700;margin:0 0 6px;text-wrap:
 .badge{font-size:.72rem;font-weight:600;border:1px solid var(--line);background:var(--card);
   border-radius:999px;padding:3px 10px;color:var(--muted)}
 .badge b{color:var(--fg)}
+
+/* ===== TEMA SITUS USER (GitHub Pages) — cerah, kontras tinggi, khusus untuk penonton ===== */
+:root{
+  --bg:#eaf6fb !important; --fg:#0c2b3a !important; --muted:#41697c !important;
+  --line:#bcd9e8 !important; --card:#ffffff !important;
+  --accent:#0e7c86 !important; --accent-fg:#ffffff !important; --ok:#15803d !important;
+  --shadow:0 10px 30px rgba(12,60,90,.13) !important;
+}
+body{background:linear-gradient(180deg,#dff3f9 0%, #eaf6fb 260px, #eaf6fb 100%) !important}
+.eyebrow{color:#0e7c86 !important}
+.stage{border-color:#9fd0e4 !important; box-shadow:0 14px 36px rgba(12,60,90,.20) !important}
+button{background:#0e7c86 !important; color:#fff !important}
+button.ghost{background:#ffffff !important; color:#0c2b3a !important; border:1.5px solid #9fd0e4 !important}
+button[aria-pressed="true"]{background:#0e7c86 !important; color:#fff !important; border-color:#0e7c86 !important}
+#play{background:#15919b !important; font-size:1rem !important; padding:11px 22px !important}
+.hotspot{background:rgba(14,124,134,.95) !important}
+input[type=range]{accent-color:#0e7c86 !important}
+/* mode sederhana user: hanya kontrol inti yang tampil */
+body.simple-ui .opt-group{display:none !important}
+body.simple-ui.show-adv .opt-group{display:grid !important}
+.adv-row{display:contents}
+body.simple-ui:not(.show-adv) .adv-row{display:none !important}
+body.simple-ui.opt-hide-lower .lower, body.simple-ui.opt-hide-lower footer{display:none !important}
+body:not(.simple-ui).opt-hide-lower .lower, body:not(.simple-ui).opt-hide-lower footer{display:grid}
+.adv-wrap{display:block}
+#advToggle{width:100%;text-align:left;background:#fff !important;color:#0c2b3a !important;border:1.5px solid #9fd0e4 !important;min-width:0;padding:10px 14px}
+
 /* ---------- panggung ---------- */
 .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;
   background:#0b0f1a;aspect-ratio:16/9;box-shadow:var(--shadow);container-type:inline-size}
@@ -124,12 +151,9 @@ input[type=range]{accent-color:var(--accent)}
 .chk input{accent-color:var(--accent);width:16px;height:16px}
 .note{margin:0;color:var(--muted);font-size:.82rem;line-height:1.55}
 /* mode sederhana: kelompok lanjutan hanya tampil bila panel Pengaturan dibuka */
-body.simple-ui .opt-group{display:none !important}
-body.simple-ui.show-adv .opt-group{display:grid !important}
 .adv-row{display:contents}
-body.simple-ui:not(.show-adv) .adv-row{display:none !important}
-body.simple-ui.opt-hide-lower .lower, body.simple-ui.opt-hide-lower footer{display:none !important}
-body:not(.simple-ui).opt-hide-lower .lower, body:not(.simple-ui).opt-hide-lower footer{display:grid}
+.opt-group{display:grid}
+body.opt-hide-lower .lower, body.opt-hide-lower footer{display:grid}
 .adv-wrap{display:block}
 #advToggle{width:100%;text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--line);min-width:0;padding:10px 14px}
 kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;
@@ -160,19 +184,10 @@ footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin:0}
 <body class="simple-ui">
 <main class="wrap">
   <header>
-    <p class="eyebrow">Hikayat Gempa 360 · Prototipe 03 — Upgrade dari Prototipe 02</p>
-    <h1>Berdiri di pasar Kruengraya, 1964 — lalu berlari ke bukit</h1>
-    <p class="sub">Animasi 3D 40 detik, 7 adegan, sudut pandang orang pertama 360°.
-      Anda berada di tengah pasar pesisir Aceh Besar saat gempa, air laut surut, dan gelombang
-      <b>smong</b> (tsunami) datang. Ada dub narasi suara wanita, musik latar, dan efek suara
-      per adegan — caption tetap bisa dimatikan. Seret untuk menoleh; di HP bisa dengan gyro dan cubitan (pinch).</p>
-    <div class="badges">
-      <span class="badge">Mesin <b>Three.js r170</b> (dulu r128)</span>
-      <span class="badge">Mode <b>Lihat 360°</b> + <b>Equirect 2:1</b></span>
-      <span class="badge">Render <b>hemat</b> saat jeda</span>
-      <span class="badge">Dub <b>wanita</b></span>
-      <span class="badge">Musik + SFX <b>per adegan</b></span>
-    </div>
+    <p class="eyebrow">Pengalaman belajar 360° · Pendidikan kebencanaan berbasis kearifan lokal Aceh</p>
+    <h1>Hikayat Gempa: Krueng Raya, 1964</h1>
+    <p class="sub">Rasakan gempa, tanda air laut surut, dan gelombang <b>smong</b> dari sudut pandang orang pertama.
+      Seret untuk menoleh, atau aktifkan <b>Gyro</b> untuk menoleh dengan gerakan HP. Popup informasi dan soal akan muncul sendiri di depanmu — cukup tekan <b>Putar</b> dan ikuti ceritanya sampai akhir.</p>
   </header>
 
   <div class="stage" id="stage">
@@ -204,6 +219,8 @@ footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin:0}
     <div class="bar">
       <button id="play" type="button">Putar</button>
       <button id="restart" type="button" class="ghost" title="Kembali ke awal">↺ Ulang</button>
+      <button id="gyro" type="button" class="ghost" aria-pressed="false" title="Putar HP untuk menoleh (perlu izin sensor di sebagian browser)">Gyro: mati</button>
+      <button id="full" type="button" class="ghost" title="Layar penuh (F)">⛶ Layar penuh</button>
       <div class="seekwrap">
         <input type="range" id="seek" min="0" max="40" step="0.01" value="0.5" aria-label="Posisi waktu animasi">
         <div class="ticks" id="ticks" aria-label="Loncat ke adegan"></div>
@@ -233,8 +250,6 @@ footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin:0}
       <button id="mView" type="button" aria-pressed="true">Lihat sekeliling 360°</button>
       <button id="mEq" type="button" aria-pressed="false" class="ghost">Equirectangular 2:1</button>
       <label class="chk"><input type="checkbox" id="auto" checked> Arah pandang otomatis</label>
-      <button id="gyro" type="button" class="ghost" aria-pressed="false" title="Putar HP untuk menoleh (perlu izin sensor di sebagian browser)">Gyro: mati</button>
-      <button id="full" type="button" class="ghost" title="Layar penuh (F)">Layar penuh</button>
     </div>
     </div>
   </div>
@@ -282,8 +297,8 @@ footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin:0}
     <span class="time" id="quizScore" role="status">Skor latihan: 0/3 soal tuntas</span>
     <button id="quizReset" type="button" class="ghost">Ulangi soal</button>
   </div>
-  <div class="opt-group adv-wrap">
-    <button id="advToggle" type="button" aria-controls="afterNote" aria-expanded="false">⚙️ Pengaturan (render, mode pandang, kecepatan, suara, soal)</button>
+  <div class="adv-wrap">
+    <button id="advToggle" type="button" aria-controls="afterNote" aria-expanded="false">⚙️ Pengaturan lainnya</button>
   </div>
   <p class="note" id="afterNote">Kontrol: <kbd>Spasi</kbd> putar/jeda · <kbd>←</kbd><kbd>→</kbd> geser waktu ·
      <kbd>1</kbd>–<kbd>7</kbd> loncat adegan · <kbd>A</kbd><kbd>D</kbd><kbd>↑</kbd><kbd>↓</kbd> menoleh ·
@@ -56424,7 +56439,7 @@ addEventListener('keydown', ev => {
   else if (ev.key === 'a' || ev.key === 'A') { grabLookFromAuto(); manYaw += .18; needRender = true; }
   else if (ev.key === 'd' || ev.key === 'D') { grabLookFromAuto(); manYaw -= .18; needRender = true; }
   else if (ev.key === 'f' || ev.key === 'F') toggleFullscreen();
-  else if (ev.key === 'F2') { const b = $('advToggle'); if (b) b.click(); }
+  else if (ev.key === 'F2') { const b = $('advToggle'); if (b) b.click(); } /* panel Pengaturan di versi user-situs saja */
   else if (ev.key === 'm' || ev.key === 'M') setMode(!eqMode);
   else if (ev.key >= '1' && ev.key <= '7') { curT = T[+ev.key - 1] + .01; needRender = true; }
   if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || (ev.key >= '1' && ev.key <= '7')) syncAudioToTimeline(playing);
@@ -56649,6 +56664,8 @@ HOTSPOTS.forEach(def => {
 $('quizClose').addEventListener('click', closePanel);
 $('quizPrimary').addEventListener('click', closePanel);
 $('quizMode').addEventListener('change', updateHotspots);
+/* Panel-mode ringkas (body.simple-ui + tombol Pengaturan) hanya ada di versi situs-user GitHub.
+   File lokal ini selalu dalam mode lengkap untuk pengembangan. */
 document.body.classList.add('opt-hide-lower');
 const advToggle = $('advToggle');
 if (advToggle) {
@@ -56656,7 +56673,7 @@ if (advToggle) {
     const open = document.body.classList.toggle('show-adv');
     document.body.classList.toggle('opt-hide-lower', !open);
     advToggle.setAttribute('aria-expanded', String(open));
-    advToggle.textContent = open ? '⚙️ Pengaturan (klik untuk sembunyikan)' : '⚙️ Pengaturan (render, mode pandang, kecepatan, suara, soal)';
+    advToggle.textContent = open ? '⚙️ Pengaturan (klik untuk sembunyikan)' : '⚙️ Pengaturan lainnya';
     try { resize(); } catch (e) {}
   });
 }
