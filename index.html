@@ -56283,33 +56283,75 @@ cv.addEventListener('wheel', ev => {
   needRender = true;
 }, { passive: false });
 
-/* ---------- gyro (HP): relatif terhadap posisi awal ---------- */
-let gyroOn = false, gyroBase = null;
+/* ---------- gyro (HP): izin eksplisit + kalibrasi dari arah pandang saat diklik ---------- */
+let gyroOn = false, gyroBase = null, gyroPending = null;
 const gyroBtn = $('gyro');
-async function toggleGyro() {
-  if (gyroOn) { gyroOn = false; gyroBase = null; }
-  else {
-    try {
-      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission)
-        await DeviceOrientationEvent.requestPermission();
-    } catch (err) { /* tanpa izin tetap coba dengarkan */ }
-    gyroOn = true; gyroBase = null;
-    grabLookFromAuto();
+function setGyroLabel(t) { gyroBtn.textContent = t; }
+function screenAngleDeg() {
+  const o = (screen.orientation && typeof screen.orientation.angle === 'number')
+    ? screen.orientation.angle
+    : (window.orientation || 0);
+  return ((o % 360) + 360) % 360;
+}
+function onDeviceOrientation(ev) {
+  if (ev.alpha === null || ev.alpha === undefined) return;
+  const a = THREE.MathUtils.degToRad(ev.alpha);
+  const b = THREE.MathUtils.degToRad(ev.beta || 0);
+  if (!gyroPending) gyroPending = { a, b };
+  if (!gyroOn) return;
+  if (!gyroBase) {
+    gyroBase = { a: gyroPending.a, b: gyroPending.b, yaw: manYaw, pitch: manPitch, scr: screenAngleDeg() };
+    return;
   }
-  gyroBtn.textContent = gyroOn ? 'Gyro: nyala' : 'Gyro: mati';
-  gyroBtn.setAttribute('aria-pressed', String(gyroOn));
+  let da = a - gyroBase.a;
+  while (da > Math.PI) da -= 2 * Math.PI;
+  while (da < -Math.PI) da += 2 * Math.PI;
+  const scr = screenAngleDeg();
+  let dScr = THREE.MathUtils.degToRad(scr - gyroBase.scr);
+  while (dScr > Math.PI) dScr -= 2 * Math.PI;
+  while (dScr < -Math.PI) dScr += 2 * Math.PI;
+  manYaw = gyroBase.yaw - da - dScr;
+  manPitch = clamp(gyroBase.pitch + (b - gyroBase.b), -1.5, 1.5);
+  needRender = true;
+}
+addEventListener('deviceorientationabsolute', onDeviceOrientation);
+addEventListener('deviceorientation', onDeviceOrientation);
+async function toggleGyro() {
+  if (gyroOn || gyroPending) {
+    gyroOn = false; gyroBase = null; gyroPending = null;
+    setGyroLabel('Gyro: mati');
+    gyroBtn.setAttribute('aria-pressed', 'false');
+    needRender = true;
+    return;
+  }
+  setGyroLabel('Gyro: meminta izin…');
+  gyroBtn.setAttribute('aria-pressed', 'false');
+  let perm = 'unknown';
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      perm = await DeviceOrientationEvent.requestPermission();
+    } else if (navigator.permissions && navigator.permissions.query) {
+      try {
+        const st = await navigator.permissions.query({ name: 'deviceorientation' });
+        perm = st.state;
+      } catch (e) { perm = 'unknown'; }
+    } else {
+      perm = 'unknown';
+    }
+  } catch (err) { perm = 'denied'; }
+  if (perm === 'denied') {
+    setGyroLabel('Gyro: izin ditolak');
+    gyroBtn.title = 'Izin sensor ditolak. Buka info situs di browser HP, izinkan sensor/gerak, lalu coba lagi.';
+    return;
+  }
+  grabLookFromAuto();
+  gyroOn = true; gyroBase = null;
+  setGyroLabel(perm === 'granted' ? 'Gyro: nyala' : 'Gyro: menunggu sensor…');
+  gyroBtn.setAttribute('aria-pressed', 'true');
+  gyroBtn.title = 'Gyro aktif — gerakan HP menggerakkan pandangan. Klik lagi untuk mematikan.';
   needRender = true;
 }
 gyroBtn.addEventListener('click', toggleGyro);
-addEventListener('deviceorientation', ev => {
-  if (!gyroOn || ev.alpha === null) return;
-  if (!gyroBase) { gyroBase = { a: ev.alpha, b: ev.beta || 0, yaw: manYaw, pitch: manPitch }; return; }
-  let da = ev.alpha - gyroBase.a;
-  if (da > 180) da -= 360; if (da < -180) da += 360;
-  manYaw = gyroBase.yaw - THREE.MathUtils.degToRad(da);
-  manPitch = clamp(gyroBase.pitch + THREE.MathUtils.degToRad((ev.beta || 0) - gyroBase.b), -1.5, 1.5);
-  needRender = true;
-});
 
 /* ---------- papan ketik ---------- */
 addEventListener('keydown', ev => {
