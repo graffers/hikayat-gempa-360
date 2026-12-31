@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tes Gyro — Hikayat Gempa 360 (TESTING)</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:16px;line-height:1.5;background:#faf7f0;color:#1c1b22}
+  h1{font-size:1.2rem}
+  button{font-size:1rem;padding:12px 18px;border-radius:10px;border:0;background:#9a3412;color:#fff;cursor:pointer;margin:6px 6px 6px 0}
+  button.ghost{background:#fff;color:#1c1b22;border:1px solid #ccc}
+  #log{background:#121118;color:#d6f5d6;font-family:ui-monospace,monospace;font-size:.8rem;padding:12px;border-radius:10px;height:46vh;overflow:auto;white-space:pre-wrap}
+  .vals{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-family:ui-monospace,monospace;background:#fff;border:1px solid #ddd;border-radius:10px;padding:10px 14px;margin:10px 0}
+</style>
+</head>
+<body>
+<h1>🧪 Tes Gyro (Hanya Testing)</h1>
+<p>Ketuk <b>Mulai Tes</b>, izinkan sensor/gerak bila browser meminta, lalu putar &amp; miringkan HP. Semua langkah tercatat di log bawah — kirim screenshot log ini bila masih gagal.</p>
+
+<button id="start" type="button">▶ MULAI TES GYRO</button>
+<button id="stop" type="button" class="ghost">■ Berhenti</button>
+<button id="clear" type="button" class="ghost">Bersihkan log</button>
+
+<div class="vals">
+  <span>alpha: <b id="vAlpha">—</b></span><span>beta: <b id="vBeta">—</b></span>
+  <span>gamma: <b id="vGamma">—</b></span><span>absolute: <b id="vAbs">—</b></span>
+  <span>event masuk: <b id="vCount">0</b></span><span>terakhir: <b id="vLast">—</b></span>
+</div>
+
+<div id="log">Log siap. Ketuk MULAI TES GYRO…</div>
+
+<script>
+(function () {
+  var logEl = document.getElementById('log');
+  var count = 0, listening = false;
+  function stamp() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' + ('00' + d.getMilliseconds()).slice(-3);
+  }
+  function log(msg) {
+    logEl.textContent += '\n[' + stamp() + '] ' + msg;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function setVal(id, v) { document.getElementById(id).textContent = v; }
+
+  function onOrientation(ev, jenis) {
+    count++;
+    var a = (ev.alpha === null || ev.alpha === undefined) ? 'null' : Math.round(ev.alpha);
+    var b = (ev.beta === null || ev.beta === undefined) ? 'null' : Math.round(ev.beta);
+    var g = (ev.gamma === null || ev.gamma === undefined) ? 'null' : Math.round(ev.gamma);
+    setVal('vAlpha', String(a)); setVal('vBeta', String(b)); setVal('vGamma', String(g));
+    setVal('vAbs', String(ev.absolute)); setVal('vCount', String(count)); setVal('vLast', jenis);
+    if (count <= 5 || count % 25 === 0) log('EVENT ' + jenis + ' #' + count + ' alpha=' + a + ' beta=' + b + ' gamma=' + g + ' absolute=' + ev.absolute);
+  }
+  function listen() {
+    if (listening) return;
+    listening = true;
+    window.addEventListener('deviceorientationabsolute', function (e) { onOrientation(e, 'absolute'); });
+    window.addEventListener('deviceorientation', function (e) { onOrientation(e, 'biasa'); });
+    log('Listener deviceorientation + deviceorientationabsolute dipasang.');
+  }
+  function stopListen() {
+    listening = false;
+    log('Tes dihentikan. Total event: ' + count);
+  }
+
+  document.getElementById('clear').addEventListener('click', function () { logEl.textContent = 'Log dibersihkan.'; });
+  document.getElementById('stop').addEventListener('click', stopListen);
+
+  document.getElementById('start').addEventListener('click', async function () {
+    log('--- MULAI ---');
+    log('UA: ' + navigator.userAgent);
+    log('HTTPS/secure context: ' + window.isSecureContext + ' origin: ' + location.origin);
+    log('DeviceOrientationEvent ada: ' + (typeof DeviceOrientationEvent));
+    log('requestPermission (iOS) ada: ' + (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission));
+    log('navigator.permissions ada: ' + !!(navigator.permissions && navigator.permissions.query));
+
+    var perm = 'unknown';
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        try {
+          var st = await navigator.permissions.query({ name: 'deviceorientation' });
+          perm = st.state;
+          log('Permission API deviceorientation -> ' + st.state);
+          if (st.addEventListener) st.addEventListener('change', function () { log('Permission berubah -> ' + st.state); });
+        } catch (e) {
+          log('query permission error: ' + (e && e.name) + ' ' + (e && e.message));
+        }
+      } else {
+        log('Permission API tidak tersedia di browser ini.');
+      }
+    } catch (err) {
+      log('Permission API exception: ' + err);
+    }
+
+    if (perm === 'unknown' || perm === 'prompt') {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          log('Memanggil DeviceOrientationEvent.requestPermission() (jalur iOS)…');
+          var r = await DeviceOrientationEvent.requestPermission();
+          log('requestPermission -> ' + r);
+          perm = r;
+        } catch (err2) {
+          log('requestPermission exception: ' + err2);
+        }
+      }
+    }
+
+    if (perm === 'denied') {
+      log('STATUS: IZIN DITOLAK browser/OS. Aktifkan "Sensor fisik/gerak" untuk situs ini di info situs browser, lalu coba lagi.');
+    } else {
+      listen();
+      log('STATUS: mendengarkan event sensor. Putar & miringkan HP sekarang — nilai alpha/beta/gamma harus bergerak di kotak atas.');
+    }
+  });
+
+  log('Halaman tes siap. Jika log tidak bergerak sama sekali setelah izin, berarti browser tidak mengirim event sensor ke halaman (umumnya karena izin sensor belum aktif untuk situs ini).');
+})();
+</script>
+</body>
+</html>
