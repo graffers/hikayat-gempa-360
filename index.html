@@ -56316,8 +56316,13 @@ cv.addEventListener('wheel', ev => {
   needRender = true;
 }, { passive: false });
 
-/* ---------- gyro (HP): izin eksplisit + kalibrasi dari arah pandang saat diklik ---------- */
-let gyroOn = false, gyroBase = null, gyroPending = null, gyroSeen = false, lastGyroEvent = null;
+/* ---------- gyro (HP): quaternion relatif dari alpha/beta/gamma ----------
+   Gerakan perangkat dikonversi ke quaternion absolut, dibandingkan dengan
+   orientasi saat tombol ditekan (kalibrasi), lalu diterapkan ke kamera.
+   Ini menangani yaw+pitch sekaligus di semua orientasi HP (portrait/landscape)
+   dan tidak bergantung pada sudut layar yang inkonsisten antar-browser. */
+let gyroOn = false, gyroSeen = false, lastGyroEvent = null, gyroSource = null;
+let gyroQRef = null, gyroQInitInverse = null, gyroQCurrent = null, gyroCalib = null;
 const gyroBtn = $('gyro');
 function setGyroLabel(t) { gyroBtn.textContent = t; }
 gyroBtn.addEventListener('click', () => {
@@ -56328,39 +56333,79 @@ function wrapAngle(x) {
   while (x < -Math.PI) x += 2 * Math.PI;
   return x;
 }
-function onDeviceOrientation(ev) {
+function deviceQuatFromEuler(alphaDeg, betaDeg, gammaDeg) {
+  const c1 = Math.cos(alphaDeg * Math.PI / 180 / 2);
+  const s1 = Math.sin(alphaDeg * Math.PI / 180 / 2);
+  const c2 = Math.cos(betaDeg * Math.PI / 180 / 2);
+  const s2 = Math.sin(betaDeg * Math.PI / 180 / 2);
+  const c3 = Math.cos(gammaDeg * Math.PI / 180 / 2);
+  const s3 = Math.sin(gammaDeg * Math.PI / 180 / 2);
+  return new THREE.Quaternion(
+    s1 * c2 * c3 + c1 * s2 * s3,
+    c1 * s2 * c3 - s1 * c2 * s3,
+    c1 * c2 * s3 + s1 * s2 * c3,
+    c1 * c2 * c3 - s1 * s2 * s3
+  ).normalize();
+}
+function applyGyroQuat() {
+  if (!gyroOn || !gyroQRef || !gyroQInitInverse || !gyroQCurrent) return;
+  const rel = new THREE.Quaternion().copy(gyroQRef).multiply(gyroQInitInverse);
+  const e = new THREE.Euler().setFromQuaternion(rel, 'YXZ');
+  const init = new THREE.Euler().setFromQuaternion(gyroQInitInverse, 'YXZ');
+  manYaw = init.y - wrapAngle(e.y);
+  manPitch = clamp(gyroCalib.pitch - wrapAngle(e.x), -1.5, 1.5);
+}
+function captureGyroCalibration() {
+  if (!lastGyroEvent) return false;
+  gyroQRef = deviceQuatFromEuler(lastGyroEvent.alpha, lastGyroEvent.beta || 0, lastGyroEvent.gamma || 0);
+  gyroQInitInverse = gyroQRef.clone().invert();
+  gyroQCurrent = gyroQRef.clone();
+  gyroCalib = { yaw: manYaw, pitch: manPitch };
+  return true;
+}
+function onDeviceOrientation(ev, source) {
   if (ev.alpha === null || ev.alpha === undefined) return;
+  /* Satu sumber saja: absolute diprioritaskan penuh. Event biasa hanya dipakai
+     bila absolute belum pernah muncul (lihat pemilihan listener di bawah). */
+  if (source === 'relative' && gyroSource === 'absolute') return;
+  if (source === 'absolute') gyroSource = 'absolute';
+  else if (!gyroSource) gyroSource = 'relative';
   gyroSeen = true;
   lastGyroEvent = ev;
   const scrub = window.__scrubGyro;
-  const a = THREE.MathUtils.degToRad(ev.alpha);
-  const b = THREE.MathUtils.degToRad(ev.beta || 0);
   if (scrub && scrub.on) {
-    scrub.a = a; scrub.b = b; scrub.seen = true;
+    scrub.a = THREE.MathUtils.degToRad(ev.alpha);
+    scrub.b = THREE.MathUtils.degToRad(ev.beta || 0);
+    scrub.seen = true;
     return;
   }
-  if (!gyroPending) gyroPending = { a, b };
+  gyroQCurrent = deviceQuatFromEuler(ev.alpha, ev.beta || 0, ev.gamma || 0);
   if (!gyroOn) return;
-  if (!gyroBase) {
-    gyroBase = { a, b, yaw: manYaw, pitch: manPitch };
-    setGyroLabel('Gyro: nyala');
-    needRender = true;
+  if (!gyroQRef) {
+    if (captureGyroCalibration()) {
+      setGyroLabel('Gyro: nyala');
+      needRender = true;
+    }
     return;
   }
   const sm = Number(window.__gyroSmoothing);
   const k = (sm > 0 && sm < 1) ? sm : 0.35;
-  const targetYaw = gyroBase.yaw - wrapAngle(a - gyroBase.a);
-  const targetPitch = clamp(gyroBase.pitch + (b - gyroBase.b), -1.5, 1.5);
-  manYaw += wrapAngle(targetYaw - manYaw) * k;
-  manPitch += (targetPitch - manPitch) * k;
+  /* terapkan quaternion relatif dengan smoothing menyusul (slerp ke target) */
+  const rel = new THREE.Quaternion().copy(gyroQCurrent).multiply(gyroQInitInverse);
+  const targetE = new THREE.Euler().setFromQuaternion(rel, 'YXZ');
+  const initE = new THREE.Euler().setFromQuaternion(gyroQInitInverse, 'YXZ');
+  const ty = initE.y - wrapAngle(targetE.y);
+  const tp = clamp(gyroCalib.pitch - wrapAngle(targetE.x), -1.5, 1.5);
+  manYaw += wrapAngle(ty - manYaw) * k;
+  manPitch += (tp - manPitch) * k;
   needRender = true;
 }
-window.addEventListener('deviceorientationabsolute', onDeviceOrientation);
-window.addEventListener('deviceorientation', onDeviceOrientation);
+window.addEventListener('deviceorientationabsolute', ev => onDeviceOrientation(ev, 'absolute'));
+window.addEventListener('deviceorientation', ev => onDeviceOrientation(ev, 'relative'));
 async function toggleGyro() {
   const lbl = t => { try { setGyroLabel(t); } catch (e) {} };
-  if (gyroOn || gyroPending || gyroToggleBusy) {
-    gyroOn = false; gyroBase = null; gyroPending = null; gyroSeen = false; lastGyroEvent = null; gyroToggleBusy = false;
+  if (gyroOn || gyroToggleBusy) {
+    gyroOn = false; gyroQRef = null; gyroQInitInverse = null; gyroQCurrent = null; gyroCalib = null; gyroToggleBusy = false;
     lbl('Gyro: mati');
     gyroBtn.setAttribute('aria-pressed', 'false');
     needRender = true;
@@ -56369,7 +56414,6 @@ async function toggleGyro() {
   gyroToggleBusy = true;
   lbl('Gyro: U1…'); /* kode tahap: U1 = toggle masuk */
   gyroBtn.setAttribute('aria-pressed', 'false');
-  lastGyroEvent = null;
   let perm = 'unknown', permNote = '';
   try {
     /* Android/Chrome: Permission API dulu. requestPermission() khusus iOS, jangan dicoba duluan di Android. */
@@ -56384,6 +56428,8 @@ async function toggleGyro() {
       permNote = 'ios';
       perm = await DeviceOrientationEvent.requestPermission();
     }
+    /* Android Chrome sering tetap 'unknown' di query; event sensor itu sendiri yang menjadi bukti izin. */
+    if (perm === 'unknown' && gyroSeen) perm = 'granted';
     if (perm === 'unknown' && !permNote) permNote = 'none';
   } catch (err) {
     perm = 'denied';
@@ -56396,14 +56442,8 @@ async function toggleGyro() {
     return;
   }
   grabLookFromAuto();
-  gyroOn = true; gyroBase = null;
-  if (gyroSeen && lastGyroEvent) {
-    const ev = lastGyroEvent;
-    gyroBase = {
-      a: THREE.MathUtils.degToRad(ev.alpha),
-      b: THREE.MathUtils.degToRad(ev.beta || 0),
-      yaw: manYaw, pitch: manPitch
-    };
+  gyroOn = true; gyroQRef = null; gyroQInitInverse = null; gyroQCurrent = null; gyroCalib = null;
+  if (gyroSeen && lastGyroEvent && captureGyroCalibration()) {
     lbl('Gyro: nyala');
   } else {
     lbl('Gyro: U3 menunggu…');
