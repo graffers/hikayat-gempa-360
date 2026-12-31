@@ -56300,6 +56300,10 @@ function screenAngleDeg() {
 function onDeviceOrientation(ev) {
   if (ev.alpha === null || ev.alpha === undefined) return;
   gyroSeen = true;
+  if (gyroOn && !gyroBase) { /* label berubah begitu event sensor pertama tiba */ }
+  if (gyroOn && document.getElementById('gyro') && document.getElementById('gyro').textContent.indexOf('U3') === 0) {
+    setGyroLabel('Gyro: nyala');
+  }
   const a = THREE.MathUtils.degToRad(ev.alpha);
   const b = THREE.MathUtils.degToRad(ev.beta || 0);
   if (!gyroPending) gyroPending = { a, b };
@@ -56322,41 +56326,59 @@ function onDeviceOrientation(ev) {
 addEventListener('deviceorientationabsolute', onDeviceOrientation);
 addEventListener('deviceorientation', onDeviceOrientation);
 async function toggleGyro() {
-  if (gyroOn || gyroPending) {
-    gyroOn = false; gyroBase = null; gyroPending = null;
-    setGyroLabel('Gyro: mati');
+  const lbl = t => { try { setGyroLabel(t); } catch (e) {} };
+  if (gyroOn || gyroPending || gyroToggleBusy) {
+    gyroOn = false; gyroBase = null; gyroPending = null; gyroSeen = false; gyroToggleBusy = false;
+    lbl('Gyro: mati');
     gyroBtn.setAttribute('aria-pressed', 'false');
     needRender = true;
     return;
   }
-  setGyroLabel('Gyro: meminta izin…');
+  gyroToggleBusy = true;
+  lbl('Gyro: U1…'); /* kode tahap: U1 = toggle masuk */
   gyroBtn.setAttribute('aria-pressed', 'false');
-  let perm = 'unknown';
+  let perm = 'unknown', permNote = '';
   try {
-    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-      perm = await DeviceOrientationEvent.requestPermission();
-    } else if (navigator.permissions && navigator.permissions.query) {
+    /* Android/Chrome: Permission API dulu. requestPermission() khusus iOS, jangan dicoba duluan di Android. */
+    if (navigator.permissions && navigator.permissions.query) {
       try {
         const st = await navigator.permissions.query({ name: 'deviceorientation' });
         perm = st.state;
-      } catch (e) { perm = 'unknown'; }
-    } else {
-      perm = 'unknown';
+        permNote = 'perm';
+      } catch (e) { perm = 'unknown'; permNote = 'permerr:' + String(e && e.name || e); }
     }
-  } catch (err) { perm = 'denied'; }
+    if (perm === 'unknown' && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      permNote = 'ios';
+      perm = await DeviceOrientationEvent.requestPermission();
+    }
+    if (perm === 'unknown' && !permNote) permNote = 'none';
+  } catch (err) {
+    perm = 'denied';
+    permNote = 'exc:' + String(err && err.name || err);
+  }
+  lbl('Gyro: U2 ' + perm + ' (' + permNote + ')');
   if (perm === 'denied') {
-    setGyroLabel('Gyro: izin ditolak');
-    gyroBtn.title = 'Izin sensor ditolak. Buka info situs di browser HP, izinkan sensor/gerak, lalu coba lagi.';
+    gyroToggleBusy = false;
+    gyroBtn.title = 'Izin sensor ditolak. Buka info situs di browser HP, izinkan Sensor gerak/fisik, lalu coba lagi.';
     return;
   }
   grabLookFromAuto();
   gyroOn = true; gyroBase = null;
-  setGyroLabel(gyroSeen ? 'Gyro: nyala' : 'Gyro: menunggu sensor…');
+  lbl(gyroSeen ? 'Gyro: U3 nyala' : 'Gyro: U3 menunggu…');
   gyroBtn.setAttribute('aria-pressed', 'true');
-  gyroBtn.title = 'Gyro aktif — gerakan HP menggerakkan pandangan. Klik lagi untuk mematikan.';
+  gyroBtn.title = 'Gyro aktif — gerakan HP menggerakkan pandangan. Ketuk lagi untuk mematikan.';
   needRender = true;
+  gyroToggleBusy = false;
 }
+let gyroToggleBusy = false, gyroTouchAt = 0;
 gyroBtn.addEventListener('click', toggleGyro);
+gyroBtn.addEventListener('touchend', () => {
+  const now = Date.now();
+  if (now - gyroTouchAt < 700) return;
+  gyroTouchAt = now;
+  try { if (event && event.preventDefault) event.preventDefault(); } catch (e) {}
+  toggleGyro();
+}, { passive: false });
 
 /* ---------- papan ketik ---------- */
 addEventListener('keydown', ev => {
