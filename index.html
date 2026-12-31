@@ -56323,39 +56323,36 @@ function setGyroLabel(t) { gyroBtn.textContent = t; }
 gyroBtn.addEventListener('click', () => {
   try { setGyroLabel('Gyro: diklik…'); } catch (e) {}
 }, true);
-function screenAngleDeg() {
-  const o = (screen.orientation && typeof screen.orientation.angle === 'number')
-    ? screen.orientation.angle
-    : (window.orientation || 0);
-  return ((o % 360) + 360) % 360;
+function wrapAngle(x) {
+  while (x > Math.PI) x -= 2 * Math.PI;
+  while (x < -Math.PI) x += 2 * Math.PI;
+  return x;
 }
 function onDeviceOrientation(ev) {
   if (ev.alpha === null || ev.alpha === undefined) return;
   gyroSeen = true;
   lastGyroEvent = ev;
-  if (gyroOn && !gyroBase) {
-    gyroBase = { a: THREE.MathUtils.degToRad(ev.alpha), b: THREE.MathUtils.degToRad(ev.beta || 0), yaw: manYaw, pitch: manPitch, scr: screenAngleDeg() };
+  const scrub = window.__scrubGyro;
+  const a = THREE.MathUtils.degToRad(ev.alpha);
+  const b = THREE.MathUtils.degToRad(ev.beta || 0);
+  if (scrub && scrub.on) {
+    scrub.a = a; scrub.b = b; scrub.seen = true;
+    return;
+  }
+  if (!gyroPending) gyroPending = { a, b };
+  if (!gyroOn) return;
+  if (!gyroBase) {
+    gyroBase = { a, b, yaw: manYaw, pitch: manPitch };
     setGyroLabel('Gyro: nyala');
     needRender = true;
     return;
   }
-  const a = THREE.MathUtils.degToRad(ev.alpha);
-  const b = THREE.MathUtils.degToRad(ev.beta || 0);
-  if (!gyroPending) gyroPending = { a, b };
-  if (!gyroOn) return;
-  if (!gyroBase) {
-    gyroBase = { a: gyroPending.a, b: gyroPending.b, yaw: manYaw, pitch: manPitch, scr: screenAngleDeg() };
-    return;
-  }
-  let da = a - gyroBase.a;
-  while (da > Math.PI) da -= 2 * Math.PI;
-  while (da < -Math.PI) da += 2 * Math.PI;
-  const scr = screenAngleDeg();
-  let dScr = THREE.MathUtils.degToRad(scr - gyroBase.scr);
-  while (dScr > Math.PI) dScr -= 2 * Math.PI;
-  while (dScr < -Math.PI) dScr += 2 * Math.PI;
-  manYaw = gyroBase.yaw - da - dScr;
-  manPitch = clamp(gyroBase.pitch + (b - gyroBase.b), -1.5, 1.5);
+  const sm = Number(window.__gyroSmoothing);
+  const k = (sm > 0 && sm < 1) ? sm : 0.35;
+  const targetYaw = gyroBase.yaw - wrapAngle(a - gyroBase.a);
+  const targetPitch = clamp(gyroBase.pitch + (b - gyroBase.b), -1.5, 1.5);
+  manYaw += wrapAngle(targetYaw - manYaw) * k;
+  manPitch += (targetPitch - manPitch) * k;
   needRender = true;
 }
 window.addEventListener('deviceorientationabsolute', onDeviceOrientation);
@@ -56405,7 +56402,7 @@ async function toggleGyro() {
     gyroBase = {
       a: THREE.MathUtils.degToRad(ev.alpha),
       b: THREE.MathUtils.degToRad(ev.beta || 0),
-      yaw: manYaw, pitch: manPitch, scr: screenAngleDeg()
+      yaw: manYaw, pitch: manPitch
     };
     lbl('Gyro: nyala');
   } else {
